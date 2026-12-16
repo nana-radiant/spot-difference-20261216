@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lantern &amp; Ledger — the Night Train</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Title / Carriage Selection Screen -->
+    <section id="title-screen" class="title-screen" aria-label="Carriage Selection">
+      <header class="title-hero">
+        <div class="hero-brand">
+          <div class="lantern-emblem" aria-hidden="true">
+            <span class="lantern-cap"></span>
+            <span class="lantern-glass"></span>
+            <span class="lantern-base"></span>
+          </div>
+          <div class="hero-copy">
+            <p class="hero-kicker">MIDNIGHT EXPRESS · CARRIAGE LEDGER</p>
+            <h1 class="hero-title">Lantern &amp; Ledger</h1>
+            <p class="hero-tagline">The Night Train &mdash; Inspect six illustrated carriages and log every quiet discrepancy before dawn.</p>
+          </div>
+        </div>
+        <aside class="how-to-play" aria-label="How to Play">
+          <h2 class="how-title">Inspector's Brief</h2>
+          <ul class="how-list">
+            <li><strong>Compare</strong> Original (left) &amp; Altered (right) panels; click either side to mark.</li>
+            <li><strong>Combo &times;4</strong> by logging finds within 6s. Wrong marks cost <strong>&minus;5s</strong>.</li>
+            <li><strong>Lens &amp; Hint:</strong> Hold <kbd>Z</kbd> or Right-Click to magnify 1.8&times;. Press <kbd>H</kbd> for a hint (&minus;50 pts).</li>
+            <li><strong>Keyboard:</strong> <kbd>&larr;&uarr;&darr;&rarr;</kbd> reticle, <kbd>Tab</kbd> switch panel, <kbd>Enter</kbd> mark, <kbd>P</kbd> pause, <kbd>M</kbd> mute.</li>
+          </ul>
+        </aside>
+      </header>
+
+      <div id="level-grid" class="level-grid" role="list" aria-label="Train Carriages"></div>
+
+      <footer class="title-footer">
+        <span class="footer-note">Select an unlocked carriage to begin inspection &middot; Progress saved in your ledger</span>
+        <button id="title-mute-btn" class="btn-icon" type="button" title="Toggle Sound (M)">Sound: On</button>
+      </footer>
+    </section>
+
+    <!-- Active Gameplay Screen -->
+    <section id="game-screen" class="game-screen hidden" aria-label="Carriage Inspection">
+      <header class="hud" aria-label="Game HUD">
+        <div class="hud-top">
+          <div class="hud-carriage">
+            <span id="hud-carriage-num" class="carriage-pill">Carriage I</span>
+            <h2 id="hud-level-name" class="level-name">Departure Platform</h2>
+          </div>
+
+          <div class="hud-progress">
+            <div id="hud-found-text" class="found-counter">0 of 7 found &middot; 7 to go</div>
+            <div id="hud-pips" class="pip-row" aria-label="Differences found"></div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-hint" class="hud-btn hud-btn-gold" type="button" title="Highlight a hint region (H) · -50 pts">
+              <span class="btn-label">Hint</span>
+              <span id="hud-hints-count" class="btn-badge">3</span>
+            </button>
+            <button id="btn-lens" class="hud-btn" type="button" title="Toggle 1.8x Magnifier Lens (or hold Z / Right-Click)">
+              <span class="btn-label">Lens</span>
+              <span class="btn-key">Z</span>
+            </button>
+            <button id="btn-mute" class="hud-btn" type="button" title="Mute / Unmute Audio (M)">
+              <span id="mute-label">Sound</span>
+            </button>
+            <button id="btn-pause" class="hud-btn" type="button" title="Pause Inspection (P / Esc)">Pause</button>
+            <button id="btn-menu" class="hud-btn" type="button" title="Return to Carriage Ledger">Menu</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-stats">
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="hud-score" class="stat-value">0</span>
+            </div>
+            <div id="combo-box" class="stat-box combo-box">
+              <span class="stat-label">COMBO</span>
+              <span id="hud-combo" class="stat-value">&times;1</span>
+            </div>
+          </div>
+
+          <div class="timer-group" aria-label="Remaining Time">
+            <div class="timer-track">
+              <div id="timer-fill" class="timer-fill"></div>
+            </div>
+            <div id="hud-timer" class="timer-clock">03:00</div>
+          </div>
+
+          <div class="hud-keys" aria-hidden="true">
+            <span><kbd>Z</kbd> / Right-Click Lens</span>
+            <span><kbd>H</kbd> Hint</span>
+            <span><kbd>Arrows</kbd>+<kbd>Tab</kbd>+<kbd>Enter</kbd></span>
+          </div>
+        </div>
+      </header>
+
+      <main class="stage">
+        <div id="panel-left-wrap" class="panel-frame" data-panel="left">
+          <div class="panel-header">
+            <span class="panel-tag">ORIGINAL</span>
+            <span class="panel-rule"></span>
+            <span id="panel-left-active" class="panel-focus-dot"></span>
+          </div>
+          <div class="canvas-holder">
+            <canvas id="canvas-left" width="640" height="560" aria-label="Original carriage scene"></canvas>
+          </div>
+        </div>
+
+        <div id="panel-right-wrap" class="panel-frame" data-panel="right">
+          <div class="panel-header">
+            <span class="panel-tag panel-tag-altered">ALTERED</span>
+            <span class="panel-rule"></span>
+            <span id="panel-right-active" class="panel-focus-dot"></span>
+          </div>
+          <div class="canvas-holder">
+            <canvas id="canvas-right" width="640" height="560" aria-label="Altered carriage scene"></canvas>
+          </div>
+        </div>
+      </main>
+
+      <!-- Level Complete Overlay -->
+      <div id="overlay-complete" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+        <div class="modal-card modal-complete">
+          <p class="modal-kicker">INSPECTION COMPLETE</p>
+          <h2 id="complete-title" class="modal-title">Carriage Cleared</h2>
+          <p id="complete-subtitle" class="modal-subtitle">All 8 discrepancies entered into the ledger.</p>
+          <div id="complete-stars" class="stars-display" aria-label="Stars earned"></div>
+          <div class="score-breakdown">
+            <div class="breakdown-row">
+              <span>Discrepancy Finds</span>
+              <strong id="bd-finds">0</strong>
+            </div>
+            <div class="breakdown-row">
+              <span>Time Bonus</span>
+              <strong id="bd-time">+0</strong>
+            </div>
+            <div class="breakdown-row">
+              <span>Accuracy</span>
+              <strong id="bd-accuracy">100%</strong>
+            </div>
+            <div class="breakdown-row breakdown-total">
+              <span>Total Score</span>
+              <strong id="bd-total">0</strong>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button id="btn-next-level" class="btn-primary" type="button">Next Carriage</button>
+            <button id="btn-replay-complete" class="btn-secondary" type="button">Replay</button>
+            <button id="btn-menu-complete" class="btn-secondary" type="button">Ledger Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="modal-card">
+          <p class="modal-kicker">INSPECTION PAUSED</p>
+          <h2 id="pause-title" class="modal-title">Lantern Dimmed</h2>
+          <p class="modal-subtitle">The night train holds steady while you rest your eyes.</p>
+          <div class="modal-buttons">
+            <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+            <button id="btn-restart-pause" class="btn-secondary" type="button">Restart Carriage</button>
+            <button id="btn-menu-pause" class="btn-secondary" type="button">Ledger Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="overlay-gameover" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="modal-card">
+          <p class="modal-kicker modal-kicker-coral">TIME EXPIRED</p>
+          <h2 id="gameover-title" class="modal-title">The Signal Bell Rang</h2>
+          <p id="gameover-summary" class="modal-subtitle">You logged 0 of 8 discrepancies before departure.</p>
+          <div class="modal-buttons">
+            <button id="btn-retry" class="btn-primary" type="button">Retry Carriage</button>
+            <button id="btn-menu-gameover" class="btn-secondary" type="button">Ledger Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
